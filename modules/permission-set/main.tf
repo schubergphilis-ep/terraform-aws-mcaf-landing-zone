@@ -9,6 +9,15 @@ locals {
     ]
   ])
 
+  sso_groups = toset([for assignment in local.aws_sso_account_assignments : assignment.sso_group])
+
+  existing_group_ids = {
+    for group in data.aws_identitystore_groups.default.groups :
+    group.display_name => group.group_id if contains(local.sso_groups, group.display_name)
+  }
+
+  group_ids = merge(local.existing_group_ids, { for name, group in data.aws_identitystore_group.pending : name => group.group_id })
+
   instance_arn        = var.create ? aws_ssoadmin_permission_set.default[0].instance_arn : data.aws_ssoadmin_permission_set.default[0].instance_arn
   permission_set_arn  = var.create ? aws_ssoadmin_permission_set.default[0].arn : data.aws_ssoadmin_permission_set.default[0].arn
   permission_set_name = var.create ? aws_ssoadmin_permission_set.default[0].name : data.aws_ssoadmin_permission_set.default[0].name
@@ -16,13 +25,17 @@ locals {
 
 data "aws_ssoadmin_instances" "default" {}
 
-# The data sources must not depend on var.module_depends_on: a depends_on on a data source defers the read to the
-# apply as soon as any resource behind the module call has a pending change, which makes the group IDs unknown and
-# forces replacement of every account assignment.
-data "aws_identitystore_group" "default" {
-  for_each = toset(flatten([
-    for assignment in var.assignments : assignment.sso_groups
-  ]))
+# Existing groups are resolved during the plan. This lookup must not depend on var.module_depends_on: a depends_on on a
+# data source defers the read to the apply as soon as any resource behind the module call has a pending change, which
+# makes the group IDs unknown and forces replacement of every account assignment.
+data "aws_identitystore_groups" "default" {
+  identity_store_id = tolist(data.aws_ssoadmin_instances.default.identity_store_ids)[0]
+}
+
+# Groups created in the same run (e.g. pushed from an external identity provider) are not in Identity Center at plan
+# time. Only their lookup waits for var.module_depends_on.
+data "aws_identitystore_group" "pending" {
+  for_each = setsubtract(local.sso_groups, keys(local.existing_group_ids))
 
   identity_store_id = tolist(data.aws_ssoadmin_instances.default.identity_store_ids)[0]
 
@@ -32,8 +45,14 @@ data "aws_identitystore_group" "default" {
       attribute_value = each.value
     }
   }
+
+  depends_on = [
+    var.module_depends_on
+  ]
 }
 
+# No depends_on here either, for the same reason: with create = false an unknown permission set ARN forces replacement
+# of every account assignment.
 data "aws_ssoadmin_permission_set" "default" {
   count = var.create ? 0 : 1
 
@@ -61,7 +80,7 @@ resource "aws_ssoadmin_account_assignment" "default" {
 
   instance_arn       = local.instance_arn
   permission_set_arn = local.permission_set_arn
-  principal_id       = data.aws_identitystore_group.default[each.value.sso_group].group_id
+  principal_id       = local.group_ids[each.value.sso_group]
   principal_type     = "GROUP"
   target_id          = each.value.aws_account_id
   target_type        = "AWS_ACCOUNT"
