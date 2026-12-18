@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [13.2.0](https://github.com/schubergphilis-ep/terraform-aws-mcaf-landing-zone/compare/v13.1.0...v13.2.0) (2026-12-18)
+
+
+### 🚀 Features
+
+* **CEP-1301:** allow IMDS metadata option changes that keep IMDSv2 enforced ([#22](https://github.com/schubergphilis-ep/terraform-aws-mcaf-landing-zone/issues/22)) ([cf18234](https://github.com/schubergphilis-ep/terraform-aws-mcaf-landing-zone/commit/cf18234fd5116fa0c1e6bccd4983d00b8b6a5018))
+
 ## [13.1.0](https://github.com/schubergphilis-ep/terraform-aws-mcaf-landing-zone/compare/v13.0.0...v13.1.0) (2026-11-23)
 
 
