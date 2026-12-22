@@ -177,6 +177,9 @@ The feature can be controlled via the `aws_guardduty` variable and is enabled by
 
 Note: In case you are migrating an existing AWS organization to this module, all existing accounts except for the `management` and `logging` accounts have to be enabled like explained [here](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_organizations.html#guardduty_add_orgs_accounts).
 
+> [!NOTE]
+> Malware Protection (`ebs_malware_protection_status`, enabled by default) requires [trusted access](https://docs.aws.amazon.com/guardduty/latest/ug/configure-malware-protection-guardduty-initiated-multi-account.html) for `malware-protection.guardduty.amazonaws.com` in AWS Organizations, enabled from the management account. This is included by default in [mcaf-organization](https://github.com/schubergphilis/terraform-aws-mcaf-organization).
+
 ### AWS IAM Access Analyzer
 
 This module enables [IAM Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html) at the organization level, with the `audit` account registered as the delegated administrator. Two organization-wide analyzers are created and controlled via the `aws_access_analyzer` variable:
